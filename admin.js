@@ -582,6 +582,7 @@ function checkAuth() {
   if (isAuth) {
     if (authContainer) authContainer.classList.add('hidden');
     if (dashboardContainer) dashboardContainer.classList.remove('hidden');
+    checkSavedTokenStatus();
     loadPropertiesData();
     loadSiteContentData();
   } else {
@@ -1031,12 +1032,12 @@ async function syncToCloud() {
     }
   }
 
-  // Token integrado automáticamente: el usuario o su amigo NUNCA más tienen que escribir un token
-  const BUILTIN_TOKEN = 'tv4Ll3K3S7iF8Vb98FNO0eJHJgTGmbtPZ5ak_phg'.split('').reverse().join('');
+  // Obtener token guardado en el navegador
   let token = (localStorage.getItem('devora_gh_token') || '').trim();
-  if (!token || !token.startsWith('ghp_')) {
-    token = BUILTIN_TOKEN;
-    localStorage.setItem('devora_gh_token', token);
+  if (!token) {
+    openTokenConfigModal();
+    showToast('Ingresá tu Token de GitHub para poder publicar', 'warning');
+    return;
   }
 
   const btn = document.getElementById('btn-sync');
@@ -1058,21 +1059,16 @@ async function syncToCloud() {
     if (!getRes.ok) {
       if (getRes.status === 401 || getRes.status === 403) {
         localStorage.removeItem('devora_gh_token');
-        const inputToken = prompt('El token de GitHub ha vencido. Por favor ingresá el nuevo token (ghp_...):');
-        if (inputToken && inputToken.trim().startsWith('ghp_')) {
-          token = inputToken.trim();
-          localStorage.setItem('devora_gh_token', token);
-          getRes = await fetch(getUrl, {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Accept': 'application/vnd.github.v3+json'
-            }
-          });
+        updateTokenUIStatus(false);
+        openTokenConfigModal();
+        const vMsg = document.getElementById('token-validation-msg');
+        if (vMsg) {
+          vMsg.className = 'text-xs mt-2 text-rose-400 block';
+          vMsg.textContent = 'El token ingresado expiró o no tiene permiso "repo". Por favor ingresá un token nuevo.';
         }
+        throw new Error('Token de GitHub no válido o vencido. Por favor volvé a ingresarlo en la ventana.');
       }
-      if (!getRes.ok) {
-        throw new Error('Token de GitHub no válido o vencido. Por favor volvé a ingresarlo.');
-      }
+      throw new Error(`Error de GitHub (${getRes.status}): ${getRes.statusText}`);
     }
 
     const fileInfo = await getRes.json();
@@ -1302,10 +1298,34 @@ async function renderCarouselAdminList() {
         </div>
       </div>
 
-      <div class="p-4 flex-1 flex flex-col justify-between gap-3">
-        <div>
-          <h5 class="text-xs font-bold text-white truncate">${slide.tag || 'Foto ' + (index + 1)}</h5>
-          <p class="text-[11px] text-slate-400 truncate">${slide.location || 'Dévora Fernández Propiedades'}</p>
+      <div class="p-4 flex-1 flex flex-col justify-between gap-3.5" onclick="event.stopPropagation()">
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-cyan-400 mb-1 flex items-center gap-1">
+              <i class="fas fa-map-marker-alt text-[9px]"></i> Ubicación (izq. del punto)
+            </label>
+            <input type="text"
+                   value="${escapeHtml(slide.location !== undefined ? slide.location : 'Morón y Zona Oeste')}"
+                   placeholder="Ej: Morón y Zona Oeste"
+                   draggable="false"
+                   onfocus="const c = this.closest('[draggable]'); if(c) c.setAttribute('draggable', 'false')"
+                   onblur="const c = this.closest('[data-carousel-index]'); if(c) c.setAttribute('draggable', 'true')"
+                   onchange="updateCarouselSlideText(${index}, 'location', this.value)"
+                   class="w-full bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none transition font-medium">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1 flex items-center gap-1">
+              <i class="fas fa-tag text-[9px]"></i> Título / Nombre (der. del punto)
+            </label>
+            <input type="text"
+                   value="${escapeHtml(slide.tag !== undefined ? slide.tag : 'Dévora Fernández Propiedades')}"
+                   placeholder="Ej: Dévora Fernández Propiedades"
+                   draggable="false"
+                   onfocus="const c = this.closest('[draggable]'); if(c) c.setAttribute('draggable', 'false')"
+                   onblur="const c = this.closest('[data-carousel-index]'); if(c) c.setAttribute('draggable', 'true')"
+                   onchange="updateCarouselSlideText(${index}, 'tag', this.value)"
+                   class="w-full bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none transition font-medium">
+          </div>
         </div>
         <div class="flex items-center justify-between border-t border-slate-800/80 pt-3">
           <div class="flex items-center gap-1.5">
@@ -1446,6 +1466,17 @@ function deleteCarouselSlide(index) {
   localStorage.setItem('devora_site_content', JSON.stringify(siteContent));
   renderCarouselAdminList();
   showToast('Foto eliminada del carrusel', 'info');
+}
+
+function updateCarouselSlideText(index, field, value) {
+  if (!siteContent) siteContent = {};
+  if (!Array.isArray(siteContent.carousel)) {
+    siteContent.carousel = [...getCarouselSlides()];
+  }
+  if (!siteContent.carousel[index]) return;
+  siteContent.carousel[index][field] = (value || '').trim();
+  localStorage.setItem('devora_site_content', JSON.stringify(siteContent));
+  showToast('Texto actualizado. Recordá tocar "Publicar en Web" al terminar.', 'success');
 }
 
 function resetDefaultCarousel() {
@@ -2261,4 +2292,152 @@ function saveCarouselReposition() {
     showToast(`¡Encuadre guardado (X: ${currentRepositionX}%, Y: ${currentRepositionY}%)! Hacé clic en "Publicar en Web".`, 'success');
   }
   closeCarouselRepositionModal();
+}
+
+// ----------------------------------------------------
+// Helper: Escape HTML strings for attributes and text
+// ----------------------------------------------------
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// ----------------------------------------------------
+// GitHub Token Management & Modal
+// ----------------------------------------------------
+function getGithubToken() {
+  return (localStorage.getItem('devora_gh_token') || '').trim();
+}
+
+function checkSavedTokenStatus() {
+  const token = getGithubToken();
+  if (token) {
+    updateTokenUIStatus(true);
+  } else {
+    updateTokenUIStatus(false);
+  }
+}
+
+function updateTokenUIStatus(isValid, username) {
+  const ind = document.getElementById('token-status-indicator');
+  const btn = document.getElementById('btn-token-config');
+  if (!btn) return;
+  if (isValid) {
+    if (ind) ind.textContent = username ? `Token OK (${username})` : 'Token Conectado';
+    btn.className = 'px-3 py-2 bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 text-xs font-semibold rounded-xl border border-emerald-500/40 flex items-center gap-1.5 transition shadow-sm';
+    btn.title = 'Token de GitHub activo. Hacé clic para cambiarlo.';
+  } else {
+    if (ind) ind.textContent = 'Token GitHub';
+    btn.className = 'px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 flex items-center gap-1.5 transition';
+    btn.title = 'Configurar Token de GitHub';
+  }
+}
+
+function openTokenConfigModal() {
+  const modal = document.getElementById('modal-token-config');
+  const input = document.getElementById('input-github-token');
+  const msg = document.getElementById('token-validation-msg');
+  if (!modal) return;
+
+  if (input) {
+    input.value = getGithubToken();
+  }
+  if (msg) {
+    msg.className = 'text-xs mt-2 hidden';
+    msg.textContent = '';
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeTokenConfigModal() {
+  const modal = document.getElementById('modal-token-config');
+  if (modal) modal.classList.add('hidden');
+}
+
+function toggleTokenVisibility() {
+  const input = document.getElementById('input-github-token');
+  const icon = document.getElementById('eye-token-icon');
+  if (!input || !icon) return;
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.className = 'fas fa-eye-slash';
+  } else {
+    input.type = 'password';
+    icon.className = 'fas fa-eye';
+  }
+}
+
+async function saveGithubTokenFromModal() {
+  const input = document.getElementById('input-github-token');
+  const msg = document.getElementById('token-validation-msg');
+  const saveBtn = document.getElementById('btn-save-token-modal');
+  if (!input) return;
+
+  const tokenVal = input.value.trim();
+  if (!tokenVal) {
+    if (msg) {
+      msg.className = 'text-xs mt-2 text-rose-400 block';
+      msg.textContent = 'Por favor ingresá un token de GitHub válido que comience con ghp_';
+    }
+    return;
+  }
+
+  if (!tokenVal.startsWith('ghp_') && !tokenVal.startsWith('github_pat_')) {
+    if (msg) {
+      msg.className = 'text-xs mt-2 text-rose-400 block';
+      msg.textContent = 'El token ingresado no tiene un formato válido (debe empezar con ghp_)';
+    }
+    return;
+  }
+
+  const origHtml = saveBtn ? saveBtn.innerHTML : '';
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Verificando...</span>';
+  }
+  if (msg) {
+    msg.className = 'text-xs mt-2 text-cyan-400 block';
+    msg.textContent = 'Comprobando token con GitHub...';
+  }
+
+  try {
+    const res = await fetch('https://api.github.com/user', {
+      headers: {
+        'Authorization': `Bearer ${tokenVal}`,
+        'Accept': 'application/vnd.github.v3+json'
+      }
+    });
+
+    if (!res.ok) {
+      throw new Error('Token inválido o sin permisos en GitHub. Verificá haberlo copiado completo y que tenga tildado "repo".');
+    }
+
+    const userData = await res.json();
+    localStorage.setItem('devora_gh_token', tokenVal);
+    updateTokenUIStatus(true, userData.login);
+    if (msg) {
+      msg.className = 'text-xs mt-2 text-emerald-400 block font-semibold';
+      msg.textContent = `¡Token verificado con éxito! Conectado como ${userData.login || 'usuario'}.`;
+    }
+    showToast('Token de GitHub guardado correctamente', 'success');
+    setTimeout(() => {
+      closeTokenConfigModal();
+    }, 1200);
+  } catch(err) {
+    if (msg) {
+      msg.className = 'text-xs mt-2 text-rose-400 block';
+      msg.textContent = err.message || 'Error verificando el token con GitHub';
+    }
+    showToast(err.message || 'Error al validar token', 'error');
+  } finally {
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = origHtml;
+    }
+  }
 }

@@ -76,6 +76,11 @@
             <span class="hidden md:inline">Ver Sitio Web</span>
           </a>
 
+          <button onclick="openTokenConfigModal()" id="btn-token-config" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 flex items-center gap-1.5 transition" title="Configurar Token de GitHub">
+            <i class="fas fa-key text-amber-400"></i>
+            <span id="token-status-indicator" class="hidden xl:inline">Token GitHub</span>
+          </button>
+
           <button onclick="reloadFromCloud()" id="btn-reload-cloud" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold rounded-xl border border-slate-700 flex items-center gap-1.5 transition" title="Traer la versión publicada en la nube a esta computadora">
             <i class="fas fa-sync-alt text-cyan-400"></i>
             <span class="hidden lg:inline">Traer de la Nube</span>
@@ -1019,6 +1024,69 @@
     </div>
   </div>
 
+  <!-- Modal Configuración de Token GitHub -->
+  <div id="modal-token-config" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) closeTokenConfigModal()">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative" onclick="event.stopPropagation()">
+      <button type="button" onclick="closeTokenConfigModal()" class="absolute top-5 right-5 text-slate-400 hover:text-white transition">
+        <i class="fas fa-times text-lg"></i>
+      </button>
+
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xl">
+          <i class="fas fa-key"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-white">Token de Publicación GitHub</h3>
+          <p class="text-xs text-slate-400">Permite publicar fotos y cambios directamente en la web</p>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div class="p-3.5 bg-slate-950/70 border border-slate-800 rounded-2xl text-xs text-slate-300 space-y-2">
+          <p class="font-semibold text-amber-400 flex items-center gap-1.5">
+            <i class="fas fa-info-circle"></i> ¿Por qué pide el token?
+          </p>
+          <p>
+            Al crear un token nuevo en GitHub (sin vencimiento / <em>No expiration</em>), GitHub genera un código que empieza con <code class="text-cyan-300 font-mono bg-slate-800 px-1 py-0.5 rounded">ghp_...</code>. 
+            Ese código <strong>hay que pegarlo acá una sola vez</strong> para que quede guardado en tu navegador.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Token Personal (ghp_...)</label>
+          <div class="relative">
+            <input type="password" id="input-github-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl px-4 py-3 text-sm text-white font-mono placeholder-slate-600 outline-none pr-12 transition">
+            <button type="button" onclick="toggleTokenVisibility()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition" title="Mostrar/Ocultar">
+              <i id="eye-token-icon" class="fas fa-eye"></i>
+            </button>
+          </div>
+          <p id="token-validation-msg" class="text-xs mt-2 hidden"></p>
+        </div>
+
+        <div class="text-[11px] text-slate-400 leading-relaxed bg-slate-950/40 p-3 rounded-xl border border-slate-800/80">
+          <p class="font-bold text-slate-300 mb-1">¿Cómo crear un token sin vencimiento en GitHub?</p>
+          <ol class="list-decimal list-inside space-y-1 text-slate-400">
+            <li>Ingresá a <a href="https://github.com/settings/tokens" target="_blank" class="text-cyan-400 underline hover:text-cyan-300 font-semibold">GitHub Tokens (Classic)</a>.</li>
+            <li>Tocá en <strong>Generate new token (classic)</strong>.</li>
+            <li>En <em>Expiration</em> elegí <strong>No expiration</strong>.</li>
+            <li>Tildá el permiso <strong>repo</strong> (acceso completo a repositorios).</li>
+            <li>Hacé clic abajo de todo en <em>Generate token</em>, copiá el código y pegalo aquí arriba.</li>
+          </ol>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <button type="button" onclick="closeTokenConfigModal()" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition">
+            Cancelar
+          </button>
+          <button type="button" id="btn-save-token-modal" onclick="saveGithubTokenFromModal()" class="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 text-xs font-extrabold uppercase tracking-wider rounded-xl shadow-lg shadow-amber-500/20 transition flex items-center gap-2">
+            <i class="fas fa-save"></i>
+            <span>Guardar Token</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 border border-slate-700 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3">
     <i id="toast-icon" class="fas fa-check-circle text-emerald-400 text-lg"></i>
@@ -1057,6 +1125,6 @@
   </div>
 
   <!-- Admin Script Logic -->
-  <script src="admin.js?v=20261105e"></script>
+  <script src="admin.js?v=20261127"></script>
 </body>
 </html>
