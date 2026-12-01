@@ -66,22 +66,23 @@ module.exports = async (req, res) => {
   }
 
   // Determine property image URL for Open Graph
-  let ogImage = '';
-  if (prop.image) {
-    if (prop.image.startsWith('http')) {
-      // If KiteProp large image, use the /md/ version (under 300KB) so WhatsApp accepts it reliably
-      ogImage = prop.image.includes('/lg/') ? prop.image.replace('/lg/', '/md/') : prop.image;
-    } else if (prop.image.startsWith('data:image')) {
-      ogImage = `https://www.inmobiliariadevorafernandez.com.ar/api/prop-image?id=${prop.id}`;
+  const resolveOgImage = (imgVal, index = 0) => {
+    if (!imgVal) return '';
+    if (imgVal.startsWith('http')) {
+      return imgVal.includes('/lg/') ? imgVal.replace('/lg/', '/md/') : imgVal;
     }
-  }
+    if (imgVal.startsWith('data:image')) {
+      return index === 0
+        ? `https://www.inmobiliariadevorafernandez.com.ar/api/prop-image?id=${prop.id}`
+        : `https://www.inmobiliariadevorafernandez.com.ar/api/prop-image?id=${prop.id}&img=${index}`;
+    }
+    const cleanPath = imgVal.replace(/^\.?\//, '');
+    return `https://www.inmobiliariadevorafernandez.com.ar/${cleanPath}`;
+  };
+
+  let ogImage = resolveOgImage(prop.image, 0);
   if (!ogImage && Array.isArray(prop.gallery) && prop.gallery.length > 0) {
-    const first = prop.gallery[0];
-    if (first.startsWith('http')) {
-      ogImage = first.includes('/lg/') ? first.replace('/lg/', '/md/') : first;
-    } else if (first.startsWith('data:image')) {
-      ogImage = `https://www.inmobiliariadevorafernandez.com.ar/api/prop-image?id=${prop.id}&img=0`;
-    }
+    ogImage = resolveOgImage(prop.gallery[0], 0);
   }
   if (!ogImage) {
     ogImage = 'https://www.inmobiliariadevorafernandez.com.ar/assets/img/whatsapp-preview-v3.jpg?v=9';

@@ -71,5 +71,11 @@ module.exports = async (req, res) => {
     }
   }
 
+  // If relative asset path (e.g. assets/img/uploads/...)
+  if (!targetImg.startsWith('data:')) {
+    const cleanPath = targetImg.replace(/^\.?\//, '');
+    return res.redirect(302, `https://www.inmobiliariadevorafernandez.com.ar/${cleanPath}`);
+  }
+
   return res.redirect(302, 'https://www.inmobiliariadevorafernandez.com.ar/assets/img/whatsapp-preview-v3.jpg?v=9');
 };

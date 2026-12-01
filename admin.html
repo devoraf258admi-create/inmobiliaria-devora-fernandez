@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel de Administración | Dévora Fernández Propiedades</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -36,12 +37,30 @@
           </div>
         </div>
 
+        <div id="totp-field-group">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-300">Código Google Authenticator</label>
+            <span class="text-[11px] text-cyan-400 font-semibold flex items-center gap-1">
+              <i class="fas fa-mobile-alt"></i> 6 dígitos
+            </span>
+          </div>
+          <div class="relative">
+            <i class="fas fa-shield-alt absolute left-3.5 top-3.5 text-cyan-400 text-sm"></i>
+            <input type="text" id="login-totp" inputmode="numeric" autocomplete="one-time-code" maxlength="7" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)" required placeholder="000000" class="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-base text-white font-mono tracking-[0.35em] text-center placeholder-slate-600 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400">
+          </div>
+        </div>
+
+        <div id="totp-setup-notice" class="hidden text-[11px] text-amber-300 bg-amber-950/40 border border-amber-700/50 p-3 rounded-xl flex items-start gap-2">
+          <i class="fas fa-info-circle mt-0.5 text-amber-400"></i>
+          <span>Google Authenticator todavía no está activado en Vercel. Ingresá con tu usuario y contraseña para ver el QR y activarlo desde el botón <strong>Seguridad</strong>.</span>
+        </div>
+
         <div id="login-error" class="hidden text-xs text-rose-400 bg-rose-950/40 border border-rose-800/50 p-3 rounded-xl flex items-center gap-2">
           <i class="fas fa-exclamation-triangle"></i>
           <span id="login-error-text">Usuario o contraseña incorrectos</span>
         </div>
 
-        <button type="submit" class="w-full py-3 bg-gradient-gold hover:opacity-95 text-slate-950 font-bold text-sm uppercase tracking-wider rounded-xl transition shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2">
+        <button type="submit" id="login-submit-btn" class="w-full py-3 bg-gradient-gold hover:opacity-95 text-slate-950 font-bold text-sm uppercase tracking-wider rounded-xl transition shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2">
           <i class="fas fa-sign-in-alt"></i>
           <span>Ingresar al Panel</span>
         </button>
@@ -76,9 +95,9 @@
             <span class="hidden md:inline">Ver Sitio Web</span>
           </a>
 
-          <button onclick="openTokenConfigModal()" id="btn-token-config" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 flex items-center gap-1.5 transition" title="Configurar Token de GitHub">
-            <i class="fas fa-key text-amber-400"></i>
-            <span id="token-status-indicator" class="hidden xl:inline">Token GitHub</span>
+          <button onclick="openSecurityModal()" id="btn-security-config" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 flex items-center gap-1.5 transition" title="Estado de Publicación Automática y Google Authenticator">
+            <i id="security-btn-icon" class="fas fa-shield-alt text-amber-400"></i>
+            <span id="security-status-indicator" class="hidden xl:inline">Seguridad / Nube</span>
           </button>
 
           <button onclick="reloadFromCloud()" id="btn-reload-cloud" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold rounded-xl border border-slate-700 flex items-center gap-1.5 transition" title="Traer la versión publicada en la nube a esta computadora">
@@ -1024,63 +1043,90 @@
     </div>
   </div>
 
-  <!-- Modal Configuración de Token GitHub -->
-  <div id="modal-token-config" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) closeTokenConfigModal()">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative" onclick="event.stopPropagation()">
-      <button type="button" onclick="closeTokenConfigModal()" class="absolute top-5 right-5 text-slate-400 hover:text-white transition">
+  <!-- Modal Seguridad y Publicación Automática -->
+  <div id="modal-security-config" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target === this) closeSecurityModal()">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl relative my-8" onclick="event.stopPropagation()">
+      <button type="button" onclick="closeSecurityModal()" class="absolute top-5 right-5 text-slate-400 hover:text-white transition">
         <i class="fas fa-times text-lg"></i>
       </button>
 
       <div class="flex items-center gap-3 mb-5">
-        <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xl">
-          <i class="fas fa-key"></i>
+        <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-xl">
+          <i class="fas fa-shield-alt"></i>
         </div>
         <div>
-          <h3 class="text-lg font-bold text-white">Token de Publicación GitHub</h3>
-          <p class="text-xs text-slate-400">Permite publicar fotos y cambios directamente en la web</p>
+          <h3 class="text-lg font-bold text-white">Seguridad y Publicación sin Token</h3>
+          <p class="text-xs text-slate-400">Estado de la conexión automática en Vercel y Google Authenticator</p>
         </div>
       </div>
 
       <div class="space-y-4">
-        <div class="p-3.5 bg-slate-950/70 border border-slate-800 rounded-2xl text-xs text-slate-300 space-y-2">
-          <p class="font-semibold text-amber-400 flex items-center gap-1.5">
-            <i class="fas fa-info-circle"></i> ¿Por qué pide el token?
-          </p>
-          <p>
-            Al crear un token nuevo en GitHub (sin vencimiento / <em>No expiration</em>), GitHub genera un código que empieza con <code class="text-cyan-300 font-mono bg-slate-800 px-1 py-0.5 rounded">ghp_...</code>. 
-            Ese código <strong>hay que pegarlo acá una sola vez</strong> para que quede guardado en tu navegador.
-          </p>
+        <!-- Estado de variables en el servidor -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="status-card-publish" class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Publicación Automática</span>
+              <span id="badge-publish-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">Verificando...</span>
+            </div>
+            <p class="text-xs text-slate-300">Variable <code class="text-cyan-300 font-mono">GITHUB_TOKEN</code> en Vercel</p>
+          </div>
+
+          <div id="status-card-totp" class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Google Authenticator</span>
+              <span id="badge-totp-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">Verificando...</span>
+            </div>
+            <p class="text-xs text-slate-300">Variable <code class="text-cyan-300 font-mono">ADMIN_TOTP_SECRET</code> en Vercel</p>
+          </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Token Personal (ghp_...)</label>
-          <div class="relative">
-            <input type="password" id="input-github-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl px-4 py-3 text-sm text-white font-mono placeholder-slate-600 outline-none pr-12 transition">
-            <button type="button" onclick="toggleTokenVisibility()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition" title="Mostrar/Ocultar">
-              <i id="eye-token-icon" class="fas fa-eye"></i>
+        <!-- Asistente para generar QR de Google Authenticator -->
+        <div class="p-4 bg-slate-950/70 border border-slate-800 rounded-2xl space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-bold text-white flex items-center gap-1.5">
+                <i class="fas fa-qrcode text-cyan-400"></i> Vincular Google Authenticator
+              </h4>
+              <p class="text-[11px] text-slate-400">Generá un código QR para escanear desde la app en tu celular.</p>
+            </div>
+            <button type="button" onclick="generateTotpSetup()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shrink-0">
+              <i class="fas fa-magic"></i> Generar QR
             </button>
           </div>
-          <p id="token-validation-msg" class="text-xs mt-2 hidden"></p>
+
+          <div id="totp-qr-container" class="hidden pt-3 border-t border-slate-800 flex flex-col sm:flex-row items-center gap-4">
+            <div id="totp-qr-box" class="bg-white p-2.5 rounded-xl shrink-0"></div>
+            <div class="space-y-2 text-xs text-slate-300 flex-1 min-w-0 w-full">
+              <p class="font-semibold text-emerald-400">1. Escaneá este QR con Google Authenticator</p>
+              <p class="text-[11px] text-slate-400">2. Copiá esta clave y guardala en Vercel como variable <code class="text-cyan-300">ADMIN_TOTP_SECRET</code>:</p>
+              <div class="flex items-center gap-2">
+                <input type="text" id="generated-totp-secret" readonly class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-amber-300 select-all outline-none">
+                <button type="button" onclick="copyGeneratedTotpSecret()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold shrink-0" title="Copiar clave">
+                  <i class="fas fa-copy"></i>
+                </button>
+              </div>
+              <p class="text-[10px] text-slate-500">Importante: luego de agregar las variables en Vercel, hacé un Redeploy para activarlas.</p>
+            </div>
+          </div>
         </div>
 
-        <div class="text-[11px] text-slate-400 leading-relaxed bg-slate-950/40 p-3 rounded-xl border border-slate-800/80">
-          <p class="font-bold text-slate-300 mb-1">¿Cómo crear un token sin vencimiento en GitHub?</p>
+        <!-- Instrucciones rápidas Vercel -->
+        <div class="text-[11px] text-slate-400 leading-relaxed bg-slate-950/40 p-3.5 rounded-xl border border-slate-800/80">
+          <p class="font-bold text-slate-300 mb-1.5">¿Cómo dejar todo configurado en Vercel (una sola vez)?</p>
           <ol class="list-decimal list-inside space-y-1 text-slate-400">
-            <li>Ingresá a <a href="https://github.com/settings/tokens" target="_blank" class="text-cyan-400 underline hover:text-cyan-300 font-semibold">GitHub Tokens (Classic)</a>.</li>
-            <li>Tocá en <strong>Generate new token (classic)</strong>.</li>
-            <li>En <em>Expiration</em> elegí <strong>No expiration</strong>.</li>
-            <li>Tildá el permiso <strong>repo</strong> (acceso completo a repositorios).</li>
-            <li>Hacé clic abajo de todo en <em>Generate token</em>, copiá el código y pegalo aquí arriba.</li>
+            <li>Entrá a tu proyecto en <a href="https://vercel.com/dashboard" target="_blank" class="text-cyan-400 underline hover:text-cyan-300 font-semibold">Vercel Dashboard</a> → <strong>Settings</strong> → <strong>Environment Variables</strong>.</li>
+            <li>Agregá <code class="text-amber-300 font-mono">GITHUB_TOKEN</code> con tu token de GitHub (<em>No expiration</em> + permiso <code class="text-slate-300">repo</code>).</li>
+            <li>Agregá <code class="text-amber-300 font-mono">ADMIN_TOTP_SECRET</code> con la clave generada arriba (después de escanear el QR).</li>
+            <li>Tocá <strong>Redeploy</strong> en Vercel y listo: nunca más pide tokens y el acceso queda protegido con tu celular.</li>
           </ol>
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
-          <button type="button" onclick="closeTokenConfigModal()" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition">
-            Cancelar
+        <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+          <button type="button" onclick="refreshServerAuthStatus(true)" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+            <i class="fas fa-sync-alt"></i> Volver a comprobar
           </button>
-          <button type="button" id="btn-save-token-modal" onclick="saveGithubTokenFromModal()" class="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 text-xs font-extrabold uppercase tracking-wider rounded-xl shadow-lg shadow-amber-500/20 transition flex items-center gap-2">
-            <i class="fas fa-save"></i>
-            <span>Guardar Token</span>
+          <button type="button" onclick="closeSecurityModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition">
+            Cerrar
           </button>
         </div>
       </div>
@@ -1125,6 +1171,6 @@
   </div>
 
   <!-- Admin Script Logic -->
-  <script src="admin.js?v=20261127"></script>
+  <script src="admin.js?v=20261201"></script>
 </body>
 </html>

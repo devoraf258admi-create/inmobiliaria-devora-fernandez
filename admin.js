@@ -554,59 +554,152 @@ function handleSaveSiteContent(e, silent = false) {
 }
 // admin.js - Panel de Administración Dévora Fernández Propiedades
 
-const ADMIN_CREDENTIALS = {
-  users: ['admin', 'devora', 'devoraf258admi'],
-  pass: 'devora2026'
-};
-
-const GITHUB_CONFIG = {
-  owner: 'devoraf258admi-create',
-  repo: 'inmobiliaria-devora-fernandez',
-  path: 'data/properties.json'
-};
-
 let properties = [];
 let filteredProperties = [];
+let serverAuthStatus = { totpEnabled: true, publishEnabled: false, authenticated: false };
 
 // Init on DOM ready
 document.addEventListener('DOMContentLoaded', () => {
-  checkAuth();
+  initAdminAuth();
 });
+
+function getAdminSessionToken() {
+  return (sessionStorage.getItem('devora_admin_token') || '').trim();
+}
+
+async function fetchServerAuthStatus() {
+  if (window.location.protocol === 'file:') {
+    return { totpEnabled: false, publishEnabled: false, authenticated: false, offline: true };
+  }
+  try {
+    const token = getAdminSessionToken();
+    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+    const res = await fetch('/api/auth?t=' + Date.now(), { headers, cache: 'no-store' });
+    if (res.ok) {
+      serverAuthStatus = await res.json();
+      return serverAuthStatus;
+    }
+  } catch (err) {
+    console.warn('No se pudo consultar /api/auth:', err);
+  }
+  return serverAuthStatus;
+}
+
+function applyTotpLoginUI() {
+  const totpGroup = document.getElementById('totp-field-group');
+  const totpInput = document.getElementById('login-totp');
+  const setupNotice = document.getElementById('totp-setup-notice');
+
+  if (serverAuthStatus.totpEnabled) {
+    if (totpGroup) totpGroup.classList.remove('hidden');
+    if (totpInput) totpInput.required = true;
+    if (setupNotice) setupNotice.classList.add('hidden');
+  } else {
+    if (totpGroup) totpGroup.classList.add('hidden');
+    if (totpInput) {
+      totpInput.required = false;
+      totpInput.value = '';
+    }
+    if (setupNotice) setupNotice.classList.remove('hidden');
+  }
+}
+
+async function initAdminAuth() {
+  await fetchServerAuthStatus();
+  applyTotpLoginUI();
+
+  const token = getAdminSessionToken();
+  if (token && !serverAuthStatus.authenticated) {
+    sessionStorage.removeItem('devora_admin_token');
+    sessionStorage.removeItem('devora_admin_user');
+  }
+  checkAuth();
+}
 
 // Check Session Authentication
 function checkAuth() {
-  const isAuth = sessionStorage.getItem('devora_admin_auth') === 'true';
+  const isAuth = !!getAdminSessionToken() && !!serverAuthStatus.authenticated;
   const authContainer = document.getElementById('auth-container');
   const dashboardContainer = document.getElementById('dashboard-container');
 
   if (isAuth) {
     if (authContainer) authContainer.classList.add('hidden');
     if (dashboardContainer) dashboardContainer.classList.remove('hidden');
-    checkSavedTokenStatus();
+    updateSecurityUIStatus();
     loadPropertiesData();
     loadSiteContentData();
   } else {
     if (authContainer) authContainer.classList.remove('hidden');
     if (dashboardContainer) dashboardContainer.classList.add('hidden');
+    applyTotpLoginUI();
   }
 }
 
 // Handle Login
-function handleLogin(e) {
+async function handleLogin(e) {
   e.preventDefault();
   const user = document.getElementById('login-user').value.trim().toLowerCase();
   const pass = document.getElementById('login-pass').value.trim();
+  const totpEl = document.getElementById('login-totp');
+  const totpCode = totpEl ? totpEl.value.replace(/\s+/g, '').trim() : '';
   const errorBox = document.getElementById('login-error');
+  const errorText = document.getElementById('login-error-text');
+  const submitBtn = document.getElementById('login-submit-btn');
 
-  if (ADMIN_CREDENTIALS.users.includes(user) && pass === ADMIN_CREDENTIALS.pass) {
-    sessionStorage.setItem('devora_admin_auth', 'true');
-    if (errorBox) errorBox.classList.add('hidden');
+  if (window.location.protocol === 'file:') {
+    if (errorBox && errorText) {
+      errorBox.classList.remove('hidden');
+      errorText.textContent = 'Abrí el panel desde tu dominio web (no como archivo local) para validar el acceso.';
+    }
+    return;
+  }
+
+  const origHtml = submitBtn ? submitBtn.innerHTML : '';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Verificando acceso...</span>';
+  }
+  if (errorBox) errorBox.classList.add('hidden');
+
+  try {
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass, totpCode })
+    });
+
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok || !data.token) {
+      if (data.requiresTotp) {
+        serverAuthStatus.totpEnabled = true;
+        applyTotpLoginUI();
+        if (totpEl) totpEl.focus();
+      }
+      throw new Error(data.error || 'No se pudo verificar el acceso.');
+    }
+
+    sessionStorage.setItem('devora_admin_token', data.token);
+    sessionStorage.setItem('devora_admin_user', data.user || user);
+    serverAuthStatus = {
+      totpEnabled: !!data.totpEnabled,
+      publishEnabled: !!data.publishEnabled,
+      authenticated: true,
+      user: data.user || user
+    };
+
+    if (totpEl) totpEl.value = '';
     checkAuth();
     showToast('Bienvenido al Panel de Administración', 'success');
-  } else {
-    if (errorBox) {
+  } catch (err) {
+    if (errorBox && errorText) {
       errorBox.classList.remove('hidden');
-      document.getElementById('login-error-text').textContent = 'Usuario o contraseña incorrectos.';
+      errorText.textContent = err.message || 'Usuario, contraseña o código incorrectos.';
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = origHtml;
     }
   }
 }
@@ -614,7 +707,9 @@ function handleLogin(e) {
 // Handle Logout
 function handleLogout() {
   if (confirm('¿Deseas cerrar la sesión de administración?')) {
-    sessionStorage.removeItem('devora_admin_auth');
+    sessionStorage.removeItem('devora_admin_token');
+    sessionStorage.removeItem('devora_admin_user');
+    serverAuthStatus.authenticated = false;
     checkAuth();
   }
 }
@@ -1013,7 +1108,25 @@ function handleSaveProperty(e) {
   showToast(isEdit ? 'Propiedad actualizada con éxito' : 'Nueva propiedad creada con éxito', 'success');
 }
 
-// Cloud Sync to GitHub -> Triggers Vercel Auto Deploy
+function shortHashString(str) {
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+function getExtensionFromDataUrl(dataUrl) {
+  const match = /^data:image\/([a-zA-Z0-9+.-]+);base64,/i.exec(dataUrl || '');
+  if (!match) return 'jpg';
+  const sub = match[1].toLowerCase();
+  if (sub.includes('png')) return 'png';
+  if (sub.includes('webp')) return 'webp';
+  return 'jpg';
+}
+
+// Cloud Sync via Vercel API (No Token Needed in Browser!) -> Triggers Vercel Auto Deploy
 async function syncToCloud() {
   // 0. Auto-save current site content if form is present so no changes are lost
   try {
@@ -1022,7 +1135,6 @@ async function syncToCloud() {
     console.warn('Auto-save site content before sync:', err);
   }
 
-  // Ensure siteContent is in memory from localStorage if available
   if (!siteContent) {
     const localContent = localStorage.getItem('devora_site_content');
     if (localContent) {
@@ -1032,11 +1144,10 @@ async function syncToCloud() {
     }
   }
 
-  // Obtener token guardado en el navegador
-  let token = (localStorage.getItem('devora_gh_token') || '').trim();
-  if (!token) {
-    openTokenConfigModal();
-    showToast('Ingresá tu Token de GitHub para poder publicar', 'warning');
+  const sessionToken = getAdminSessionToken();
+  if (!sessionToken) {
+    showToast('Tu sesión venció. Volvé a iniciar sesión para publicar.', 'error');
+    handleLogoutImmediate();
     return;
   }
 
@@ -1045,104 +1156,121 @@ async function syncToCloud() {
 
   try {
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Publicando catálogo...</span>';
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Preparando archivos...</span>';
 
-    // 1. Get current SHA from GitHub for properties.json
-    const getUrl = `https://api.github.com/repos/${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}/contents/${GITHUB_CONFIG.path}?ref=main&t=${Date.now()}`;
-    let getRes = await fetch(getUrl, {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/vnd.github.v3+json'
-      }
-    });
+    // Work on deep clones so we only swap data URLs in memory after successful upload
+    const propsClone = JSON.parse(JSON.stringify(properties));
+    const contentClone = siteContent ? JSON.parse(JSON.stringify(siteContent)) : null;
 
-    if (!getRes.ok) {
-      if (getRes.status === 401 || getRes.status === 403) {
-        localStorage.removeItem('devora_gh_token');
-        updateTokenUIStatus(false);
-        openTokenConfigModal();
-        const vMsg = document.getElementById('token-validation-msg');
-        if (vMsg) {
-          vMsg.className = 'text-xs mt-2 text-rose-400 block';
-          vMsg.textContent = 'El token ingresado expiró o no tiene permiso "repo". Por favor ingresá un token nuevo.';
-        }
-        throw new Error('Token de GitHub no válido o vencido. Por favor volvé a ingresarlo en la ventana.');
+    // Collect any embedded base64 images so they are uploaded as individual files
+    // (keeps requests well below Vercel's 4.5MB limit and makes the website load faster)
+    const uploadQueue = [];
+    const dataUrlToPath = new Map();
+
+    const registerImage = (dataUrl, prefix) => {
+      if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) {
+        return dataUrl;
       }
-      throw new Error(`Error de GitHub (${getRes.status}): ${getRes.statusText}`);
+      if (dataUrlToPath.has(dataUrl)) {
+        return dataUrlToPath.get(dataUrl);
+      }
+      const ext = getExtensionFromDataUrl(dataUrl);
+      const hash = shortHashString(dataUrl);
+      const safePrefix = String(prefix).replace(/[^a-zA-Z0-9_-]/g, '');
+      const relPath = `assets/img/uploads/${safePrefix}-${hash}.${ext}`;
+      dataUrlToPath.set(dataUrl, relPath);
+      uploadQueue.push({ path: relPath, base64: dataUrl });
+      return relPath;
+    };
+
+    for (const prop of propsClone) {
+      if (prop.image) {
+        prop.image = registerImage(prop.image, `prop-${prop.id || 'item'}-main`);
+      }
+      if (Array.isArray(prop.gallery)) {
+        prop.gallery = prop.gallery.map((img, idx) =>
+          registerImage(img, `prop-${prop.id || 'item'}-g${idx}`)
+        );
+      }
     }
 
-    const fileInfo = await getRes.json();
-    const currentSha = fileInfo.sha;
-
-    // 2. Encode properties to base64 (UTF-8 safe)
-    const jsonStr = JSON.stringify(properties, null, 2);
-    const utf8Bytes = new TextEncoder().encode(jsonStr);
-    let binary = '';
-    utf8Bytes.forEach(b => binary += String.fromCharCode(b));
-    const base64Content = btoa(binary);
-
-    // 3. PUT updated properties to GitHub
-    const putRes = await fetch(getUrl, {
-      method: 'PUT',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/vnd.github.v3+json',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        message: 'Actualización de catálogo desde Panel de Administración Dévora',
-        content: base64Content,
-        sha: currentSha,
-        branch: 'main'
-      })
-    });
-
-    if (!putRes.ok) {
-      const errData = await putRes.json();
-      throw new Error(errData.message || 'Error guardando catálogo en GitHub');
+    if (contentClone && Array.isArray(contentClone.carousel)) {
+      contentClone.carousel = contentClone.carousel.map((slide, idx) => ({
+        ...slide,
+        image: registerImage(slide.image, `carousel-${idx + 1}`)
+      }));
     }
 
-    // 4. Sync site-content.json if present
-    if (siteContent) {
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Publicando textos...</span>';
-      const contentPath = 'data/site-content.json';
-      const getContentUrl = `https://api.github.com/repos/${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}/contents/${contentPath}?ref=main&t=${Date.now()}`;
-      const getContentRes = await fetch(getContentUrl, {
+    // 1. Upload new images as Git blobs (one by one to avoid 4.5MB limit)
+    const uploadedBlobs = [];
+    for (let i = 0; i < uploadQueue.length; i++) {
+      const item = uploadQueue[i];
+      btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> <span>Subiendo foto ${i + 1}/${uploadQueue.length}...</span>`;
+      const blobRes = await fetch('/api/publish', {
+        method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/vnd.github.v3+json'
-        }
-      });
-      let contentSha = null;
-      if (getContentRes.ok) {
-        const cInfo = await getContentRes.json();
-        contentSha = cInfo.sha;
-      }
-
-      const contentJson = JSON.stringify(siteContent, null, 2);
-      const cUtf8 = new TextEncoder().encode(contentJson);
-      let cBin = '';
-      cUtf8.forEach(b => cBin += String.fromCharCode(b));
-      const cB64 = btoa(cBin);
-
-      const putContentRes = await fetch(getContentUrl, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/vnd.github.v3+json',
+          'Authorization': `Bearer ${sessionToken}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          message: 'Actualización de textos desde Panel de Administración',
-          content: cB64,
-          sha: contentSha || undefined,
-          branch: 'main'
+          action: 'upload_blob',
+          path: item.path,
+          base64: item.base64
         })
       });
 
-      if (!putContentRes.ok) {
-        const cErrData = await putContentRes.json();
-        throw new Error(cErrData.message || 'Error guardando textos del sitio en GitHub');
+      const blobData = await blobRes.json().catch(() => ({}));
+      if (!blobRes.ok) {
+        if (blobRes.status === 401) {
+          handleLogoutImmediate();
+        } else if (blobData.code === 'MISSING_GITHUB_TOKEN') {
+          openSecurityModal();
+        }
+        throw new Error(blobData.error || `Error subiendo imagen ${i + 1}`);
+      }
+      uploadedBlobs.push({ path: blobData.path, sha: blobData.sha });
+    }
+
+    // 2. Commit all blobs + JSON files in ONE atomic GitHub commit
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Publicando en la web...</span>';
+    const files = [
+      { path: 'data/properties.json', content: JSON.stringify(propsClone, null, 2) }
+    ];
+    if (contentClone) {
+      files.push({ path: 'data/site-content.json', content: JSON.stringify(contentClone, null, 2) });
+    }
+
+    const commitRes = await fetch('/api/publish', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${sessionToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        action: 'commit_all',
+        message: 'Actualización de catálogo y textos desde Panel de Administración Dévora',
+        blobs: uploadedBlobs,
+        files
+      })
+    });
+
+    const commitData = await commitRes.json().catch(() => ({}));
+    if (!commitRes.ok) {
+      if (commitRes.status === 401) {
+        handleLogoutImmediate();
+      } else if (commitData.code === 'MISSING_GITHUB_TOKEN') {
+        openSecurityModal();
+      }
+      throw new Error(commitData.error || 'Error publicando los cambios en el servidor');
+    }
+
+    // Persist clean paths locally so uploaded photos aren't re-uploaded next time
+    if (uploadedBlobs.length > 0) {
+      properties = propsClone;
+      saveToLocal();
+      if (contentClone) {
+        siteContent = contentClone;
+        localStorage.setItem('devora_site_content', JSON.stringify(siteContent));
       }
     }
 
@@ -1154,6 +1282,13 @@ async function syncToCloud() {
     btn.disabled = false;
     btn.innerHTML = originalHtml;
   }
+}
+
+function handleLogoutImmediate() {
+  sessionStorage.removeItem('devora_admin_token');
+  sessionStorage.removeItem('devora_admin_user');
+  serverAuthStatus.authenticated = false;
+  checkAuth();
 }
 
 // Export Backup JSON
@@ -2308,136 +2443,125 @@ function escapeHtml(str) {
 }
 
 // ----------------------------------------------------
-// GitHub Token Management & Modal
+// Security & Google Authenticator Setup Modal
 // ----------------------------------------------------
-function getGithubToken() {
-  return (localStorage.getItem('devora_gh_token') || '').trim();
-}
+function updateSecurityUIStatus() {
+  const ind = document.getElementById('security-status-indicator');
+  const btn = document.getElementById('btn-security-config');
+  const icon = document.getElementById('security-btn-icon');
+  const pubBadge = document.getElementById('badge-publish-status');
+  const totpBadge = document.getElementById('badge-totp-status');
 
-function checkSavedTokenStatus() {
-  const token = getGithubToken();
-  if (token) {
-    updateTokenUIStatus(true);
-  } else {
-    updateTokenUIStatus(false);
+  const allReady = serverAuthStatus.publishEnabled && serverAuthStatus.totpEnabled;
+
+  if (btn) {
+    if (allReady) {
+      if (ind) ind.textContent = '2FA + Nube OK';
+      if (icon) icon.className = 'fas fa-shield-alt text-emerald-400';
+      btn.className = 'px-3 py-2 bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 text-xs font-semibold rounded-xl border border-emerald-500/40 flex items-center gap-1.5 transition shadow-sm';
+    } else {
+      if (ind) ind.textContent = 'Configurar 2FA / Nube';
+      if (icon) icon.className = 'fas fa-shield-alt text-amber-400';
+      btn.className = 'px-3 py-2 bg-amber-950/40 hover:bg-amber-900/50 text-amber-200 text-xs font-semibold rounded-xl border border-amber-500/40 flex items-center gap-1.5 transition';
+    }
+  }
+
+  if (pubBadge) {
+    if (serverAuthStatus.publishEnabled) {
+      pubBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+      pubBadge.textContent = 'Conectada';
+    } else {
+      pubBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+      pubBadge.textContent = 'Pendiente';
+    }
+  }
+
+  if (totpBadge) {
+    if (serverAuthStatus.totpEnabled) {
+      totpBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+      totpBadge.textContent = 'Activo (2FA)';
+    } else {
+      totpBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+      totpBadge.textContent = 'Pendiente';
+    }
   }
 }
 
-function updateTokenUIStatus(isValid, username) {
-  const ind = document.getElementById('token-status-indicator');
-  const btn = document.getElementById('btn-token-config');
-  if (!btn) return;
-  if (isValid) {
-    if (ind) ind.textContent = username ? `Token OK (${username})` : 'Token Conectado';
-    btn.className = 'px-3 py-2 bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 text-xs font-semibold rounded-xl border border-emerald-500/40 flex items-center gap-1.5 transition shadow-sm';
-    btn.title = 'Token de GitHub activo. Hacé clic para cambiarlo.';
-  } else {
-    if (ind) ind.textContent = 'Token GitHub';
-    btn.className = 'px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 flex items-center gap-1.5 transition';
-    btn.title = 'Configurar Token de GitHub';
+async function refreshServerAuthStatus(showFeedback = false) {
+  await fetchServerAuthStatus();
+  updateSecurityUIStatus();
+  if (showFeedback) {
+    showToast('Estado verificado con el servidor de Vercel', 'info');
   }
 }
 
-function openTokenConfigModal() {
-  const modal = document.getElementById('modal-token-config');
-  const input = document.getElementById('input-github-token');
-  const msg = document.getElementById('token-validation-msg');
+function openSecurityModal() {
+  const modal = document.getElementById('modal-security-config');
   if (!modal) return;
-
-  if (input) {
-    input.value = getGithubToken();
-  }
-  if (msg) {
-    msg.className = 'text-xs mt-2 hidden';
-    msg.textContent = '';
-  }
+  updateSecurityUIStatus();
   modal.classList.remove('hidden');
+  refreshServerAuthStatus(false);
 }
 
-function closeTokenConfigModal() {
-  const modal = document.getElementById('modal-token-config');
+function closeSecurityModal() {
+  const modal = document.getElementById('modal-security-config');
   if (modal) modal.classList.add('hidden');
 }
 
-function toggleTokenVisibility() {
-  const input = document.getElementById('input-github-token');
-  const icon = document.getElementById('eye-token-icon');
-  if (!input || !icon) return;
-  if (input.type === 'password') {
-    input.type = 'text';
-    icon.className = 'fas fa-eye-slash';
-  } else {
-    input.type = 'password';
-    icon.className = 'fas fa-eye';
+function generateRandomBase32Secret(byteLen = 20) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bytes = new Uint8Array(byteLen);
+  window.crypto.getRandomValues(bytes);
+  let bits = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bits += bytes[i].toString(2).padStart(8, '0');
   }
+  let secret = '';
+  for (let i = 0; i + 5 <= bits.length; i += 5) {
+    secret += alphabet[parseInt(bits.slice(i, i + 5), 2)];
+  }
+  return secret;
 }
 
-async function saveGithubTokenFromModal() {
-  const input = document.getElementById('input-github-token');
-  const msg = document.getElementById('token-validation-msg');
-  const saveBtn = document.getElementById('btn-save-token-modal');
-  if (!input) return;
+function generateTotpSetup() {
+  const container = document.getElementById('totp-qr-container');
+  const qrBox = document.getElementById('totp-qr-box');
+  const secretInput = document.getElementById('generated-totp-secret');
+  if (!container || !qrBox || !secretInput) return;
 
-  const tokenVal = input.value.trim();
-  if (!tokenVal) {
-    if (msg) {
-      msg.className = 'text-xs mt-2 text-rose-400 block';
-      msg.textContent = 'Por favor ingresá un token de GitHub válido que comience con ghp_';
-    }
-    return;
-  }
+  const secret = generateRandomBase32Secret(20);
+  const issuer = encodeURIComponent('Devora Fernandez Propiedades');
+  const account = encodeURIComponent('Admin');
+  const otpauthUrl = `otpauth://totp/${issuer}:${account}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
 
-  if (!tokenVal.startsWith('ghp_') && !tokenVal.startsWith('github_pat_')) {
-    if (msg) {
-      msg.className = 'text-xs mt-2 text-rose-400 block';
-      msg.textContent = 'El token ingresado no tiene un formato válido (debe empezar con ghp_)';
-    }
-    return;
-  }
-
-  const origHtml = saveBtn ? saveBtn.innerHTML : '';
-  if (saveBtn) {
-    saveBtn.disabled = true;
-    saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Verificando...</span>';
-  }
-  if (msg) {
-    msg.className = 'text-xs mt-2 text-cyan-400 block';
-    msg.textContent = 'Comprobando token con GitHub...';
-  }
-
-  try {
-    const res = await fetch('https://api.github.com/user', {
-      headers: {
-        'Authorization': `Bearer ${tokenVal}`,
-        'Accept': 'application/vnd.github.v3+json'
-      }
+  qrBox.innerHTML = '';
+  if (typeof QRCode !== 'undefined') {
+    new QRCode(qrBox, {
+      text: otpauthUrl,
+      width: 148,
+      height: 148,
+      colorDark: '#0f172a',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
     });
+  } else {
+    qrBox.innerHTML = '<span class="text-[11px] text-slate-800 p-2 block">Ingresá la clave manualmente</span>';
+  }
 
-    if (!res.ok) {
-      throw new Error('Token inválido o sin permisos en GitHub. Verificá haberlo copiado completo y que tenga tildado "repo".');
-    }
+  secretInput.value = secret;
+  container.classList.remove('hidden');
+  showToast('Código QR y clave generados. Escanealo con Google Authenticator.', 'success');
+}
 
-    const userData = await res.json();
-    localStorage.setItem('devora_gh_token', tokenVal);
-    updateTokenUIStatus(true, userData.login);
-    if (msg) {
-      msg.className = 'text-xs mt-2 text-emerald-400 block font-semibold';
-      msg.textContent = `¡Token verificado con éxito! Conectado como ${userData.login || 'usuario'}.`;
-    }
-    showToast('Token de GitHub guardado correctamente', 'success');
-    setTimeout(() => {
-      closeTokenConfigModal();
-    }, 1200);
-  } catch(err) {
-    if (msg) {
-      msg.className = 'text-xs mt-2 text-rose-400 block';
-      msg.textContent = err.message || 'Error verificando el token con GitHub';
-    }
-    showToast(err.message || 'Error al validar token', 'error');
-  } finally {
-    if (saveBtn) {
-      saveBtn.disabled = false;
-      saveBtn.innerHTML = origHtml;
-    }
+async function copyGeneratedTotpSecret() {
+  const secretInput = document.getElementById('generated-totp-secret');
+  if (!secretInput || !secretInput.value) return;
+  try {
+    await navigator.clipboard.writeText(secretInput.value);
+    showToast('Clave copiada al portapapeles', 'success');
+  } catch (e) {
+    secretInput.select();
+    document.execCommand('copy');
+    showToast('Clave copiada al portapapeles', 'success');
   }
 }
