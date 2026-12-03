@@ -721,28 +721,24 @@
   },
   {
     "id": 17,
-    "code": "KP506845",
+    "code": "PROP-17",
     "title": "Monoambiente | Morón centro | a pocas cuadras de la estacíon",
     "location": "Morón",
     "address": "Larrea y Constituyentes, Morón",
     "operation": "Venta",
     "propertyType": "Departamento",
-    "priceUsd": 42000,
-    "priceDisplay": "USD 42.000",
+    "priceUsd": 44000,
+    "priceDisplay": "USD 44.000",
     "featured": false,
     "bedrooms": 0,
     "bathrooms": 1,
     "environments": 1,
     "surfaceTotal": 0,
     "surfaceCovered": 0,
-    "description": "📍 MONOAMBIENTE EN MORÓN – EXCELENTE UBICACIÓN - MUY LUMINOSO \r\n\r\n• A 4 cuadras de la estación y a 2 cuadras de la Universidad de Morón.\r\n• Ubicado en 1° piso con ascensor.\r\n• Posibilidad de armar un Ambiente dividido con Barra, lo que genera un espacio más funcional.\r\n• Pequeños balcónes al frente.\r\n\r\nServicios GAS Y LUZ\r\nConeccíon para Lavarropas \r\n\r\nIdeal para estudiantes o inversión ! Consultanos para más información.",
+    "description": "📍 MONOAMBIENTE EN MORÓN – EXCELENTE UBICACIÓN - MUY LUMINOSO \n\n• A 4 cuadras de la estación y a 2 cuadras de la Universidad de Morón.\n• Ubicado en 1° piso con ascensor.\n• Posibilidad de armar un Ambiente dividido con Barra, lo que genera un espacio más funcional.\n• Pequeños balcónes al frente.\n\nServicios GAS Y LUZ\nConeccíon para Lavarropas \n\nIdeal para estudiantes o inversión ! Consultanos para más información.",
     "features": [
-      "1 Baño",
-      "1 Ambiente",
-      "Ubicado en 1° piso con ascensor",
-      "Pequeños balcónes al frente",
-      "Servicios GAS Y LUZ",
-      "Coneccíon para Lavarropas"
+      "1 Ambientes",
+      "1 Baños"
     ],
     "image": "https://static.kiteprop.com/kp/properties/506845/6c5057/lg/6c5057e2258b3ec01651986aa27abead.jpg",
     "gallery": [
@@ -758,7 +754,7 @@
       "https://static.kiteprop.com/kp/properties/506845/ed62d4/lg/ed62d468dd0fe69aa4427d8b87e63667.jpg",
       "https://static.kiteprop.com/kp/properties/506845/fa0071/lg/fa0071f37b7c359edee0a0a7f6e976c3.jpg"
     ],
-    "originalUrl": "https://devorafernandezpropiedades.kitepropcrm.com/site/properties/506845/monoambiente-moron-centro-a-pocas-cuadras-de-la-estacion",
+    "originalUrl": "",
     "status": "Disponible"
   },
   {
