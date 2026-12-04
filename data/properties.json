@@ -1,5 +1,45 @@
 [
   {
+    "id": 1796414863026,
+    "code": "PROP-1796414863026",
+    "title": "Monoambiente y medio | Morón centro | a pocas cuadras de la estacíon",
+    "location": "Morón",
+    "address": "Cabildo",
+    "operation": "Alquiler",
+    "propertyType": "Casa",
+    "status": "Disponible",
+    "priceUsd": 0,
+    "priceDisplay": "ARS 350.000",
+    "featured": false,
+    "bedrooms": 0,
+    "bathrooms": 1,
+    "environments": 1,
+    "surfaceTotal": 0,
+    "surfaceCovered": 0,
+    "description": "",
+    "features": [
+      "1 Ambientes",
+      "1 Baños"
+    ],
+    "image": "assets/img/uploads/prop-1796414863026-main-dc78984a.jpg",
+    "gallery": [
+      "assets/img/uploads/prop-1796414863026-g0-9ec7cc49.jpg",
+      "assets/img/uploads/prop-1796414863026-g1-cc134e8c.jpg",
+      "assets/img/uploads/prop-1796414863026-g2-81533256.jpg",
+      "assets/img/uploads/prop-1796414863026-g3-a4044673.jpg",
+      "assets/img/uploads/prop-1796414863026-g4-27373fd3.jpg",
+      "assets/img/uploads/prop-1796414863026-g5-08da4c88.jpg",
+      "assets/img/uploads/prop-1796414863026-g6-8234530e.jpg",
+      "assets/img/uploads/prop-1796414863026-g7-431fd6c7.jpg",
+      "assets/img/uploads/prop-1796414863026-g8-052b31eb.jpg",
+      "assets/img/uploads/prop-1796414863026-g9-a1785be6.jpg",
+      "assets/img/uploads/prop-1796414863026-g10-37eff8d9.jpg",
+      "assets/img/uploads/prop-1796414863026-g11-f3d0ea02.jpg",
+      "assets/img/uploads/prop-1796414863026-g12-b192b478.jpg"
+    ],
+    "originalUrl": ""
+  },
+  {
     "id": 1796414702735,
     "code": "PROP-1796414702735",
     "title": "Monoambiente y medio | Morón centro | a pocas cuadras de la estacíon",
