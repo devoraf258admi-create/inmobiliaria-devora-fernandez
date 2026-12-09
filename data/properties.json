@@ -170,7 +170,7 @@
   },
   {
     "id": 1,
-    "code": "KP588719",
+    "code": "PROP-1",
     "title": "Chalet en Venta | 5 amb. | Castelar Norte.",
     "location": "Castelar",
     "address": "Cardozo y Arrecife, Castelar",
@@ -184,18 +184,13 @@
     "environments": 5,
     "surfaceTotal": 0,
     "surfaceCovered": 0,
-    "description": "📍 Excelente ubicación, a pocos metros de Plaza de los Españoles, Av. Santa Rosa y Av. Arias.\r\n\r\nPropiedad de categoría, amplia y con excelentes espacios interiores y exteriores.\r\n\r\nPLANTA BAJA\r\n• Living.\r\n• Comedor.\r\n• Cocina totalmente amueblada, con bajo mesada y alacena.\r\n• Dormitorio.\r\n• Baño.\r\n• Amplio sótano con 3 habitaciones o espacios de usos múltiples.\r\n\r\nPLANTA ALTA\r\n• 3 dormitorios con placard.\r\n• Dormitorio principal en suite con vestidor.\r\n• Baño completo con bañera.\r\n• Hall distribuidor.\r\n• Amplio altillo.\r\n\r\nEXTERIOR Y ESPACIOS COMPLEMENTARIOS\r\n• Garage cubierto para 2 vehículos.\r\n• Entrada para un tercer auto.\r\n• Gran quincho con baño, sector de parrilla y horno.\r\n• Jardín y patio.\r\n• Piscina climatizada con caldera.\r\n• Sótano exterior o cuarto de depósito.\r\n\r\nUna propiedad que se destaca por sus dimensiones, comodidad y espacios ideales para disfrutar en familia y recibir invitados.\r\n\r\nConsultanos para más información y coordinar una visita.\r\n\r\nIMPORTANTE: La información y descripciones contenidas en la presente publicación tienen carácter meramente informativo y orientativo, no revisten naturaleza contractual.\r\n\r\nLas superficies y medidas indicadas son aproximadas. Las dimensiones definitivas surgirán del título de propiedad y de los planos correspondientes.\r\n\r\nLa inmobiliaria se reserva el derecho de modificar, actualizar o corregir en cualquier momento, y sin previo aviso, precios, medidas, características, especificaciones y/o disponibilidad de los inmuebles publicados.",
+    "description": "📍 Excelente ubicación, a pocos metros de Plaza de los Españoles, Av. Santa Rosa y Av. Arias.\n\nPropiedad de categoría, amplia y con excelentes espacios interiores y exteriores.\n\nPLANTA BAJA\n• Living.\n• Comedor.\n• Cocina totalmente amueblada, con bajo mesada y alacena.\n• Dormitorio.\n• Baño.\n• Amplio sótano con 3 habitaciones o espacios de usos múltiples.\n\nPLANTA ALTA\n• 3 dormitorios con placard.\n• Dormitorio principal en suite con vestidor.\n• Baño completo con bañera.\n• Hall distribuidor.\n• Amplio altillo.\n\nEXTERIOR Y ESPACIOS COMPLEMENTARIOS\n• Garage cubierto para 2 vehículos.\n• Entrada para un tercer auto.\n• Gran quincho con baño, sector de parrilla y horno.\n• Jardín y patio.\n• Piscina climatizada con caldera.\n• Sótano exterior o cuarto de depósito.\n\nUna propiedad que se destaca por sus dimensiones, comodidad y espacios ideales para disfrutar en familia y recibir invitados.\n\nConsultanos para más información y coordinar una visita.\n\nIMPORTANTE: La información y descripciones contenidas en la presente publicación tienen carácter meramente informativo y orientativo, no revisten naturaleza contractual.\n\nLas superficies y medidas indicadas son aproximadas. Las dimensiones definitivas surgirán del título de propiedad y de los planos correspondientes.\n\nLa inmobiliaria se reserva el derecho de modificar, actualizar o corregir en cualquier momento, y sin previo aviso, precios, medidas, características, especificaciones y/o disponibilidad de los inmuebles publicados.",
     "features": [
-      "3 Dormitorios",
-      "4 Baños",
       "5 Ambientes",
-      "Cochera para 4 autos",
-      "Living",
-      "Comedor",
-      "Dormitorio",
-      "Baño"
+      "3 Dormitorios",
+      "4 Baños"
     ],
-    "image": "https://static.kiteprop.com/kp/properties/588719/96371f/lg/96371f46e01b1eb449bd53842cca9df1.jpg",
+    "image": "assets/img/uploads/prop-1-main-156d10a7.jpg",
     "gallery": [
       "https://static.kiteprop.com/kp/properties/588719/96371f/lg/96371f46e01b1eb449bd53842cca9df1.jpg",
       "https://static.kiteprop.com/kp/properties/588719/e0b535/lg/e0b535bc20481eff92c8ad8abd5323fb.jpg",
@@ -224,7 +219,7 @@
       "https://static.kiteprop.com/kp/properties/588719/583505/lg/583505341ee4c262546b2a2827245b81.jpg",
       "https://static.kiteprop.com/kp/properties/588719/293b4b/lg/293b4b82548419455b29c632a4fd6feb.jpg"
     ],
-    "originalUrl": "https://devorafernandezpropiedades.kitepropcrm.com/site/properties/588719/chalet-en-venta-5-amb-castelar-norte",
+    "originalUrl": "",
     "status": "Disponible"
   },
   {
