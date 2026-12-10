@@ -1,5 +1,45 @@
 [
   {
+    "id": 1796932850295,
+    "code": "PROP-1796932850295",
+    "title": "Gran Local/ Villa Tesei / frente al Carrefour",
+    "location": "Villa Tesei",
+    "address": "Vergara 1900",
+    "operation": "Alquiler",
+    "propertyType": "Local Comercial",
+    "status": "Disponible",
+    "priceUsd": 0,
+    "priceDisplay": "ARS 750.000",
+    "featured": false,
+    "bedrooms": 0,
+    "bathrooms": 1,
+    "environments": 2,
+    "surfaceTotal": 0,
+    "surfaceCovered": 0,
+    "description": "",
+    "features": [
+      "2 Ambientes",
+      "1 Baños"
+    ],
+    "image": "assets/img/uploads/prop-1796932850295-main-55d36b65.jpg",
+    "gallery": [
+      "assets/img/uploads/prop-1796932850295-g0-ab41a9df.jpg",
+      "assets/img/uploads/prop-1796932850295-g1-4578e1ad.jpg",
+      "assets/img/uploads/prop-1796932850295-g2-caa032c9.jpg",
+      "assets/img/uploads/prop-1796932850295-g3-73fb85d4.jpg",
+      "assets/img/uploads/prop-1796932850295-g4-ade38655.jpg",
+      "assets/img/uploads/prop-1796932850295-g5-b03cd78c.jpg",
+      "assets/img/uploads/prop-1796932850295-g6-e693ecee.jpg",
+      "assets/img/uploads/prop-1796932850295-g7-fe75ceed.jpg",
+      "assets/img/uploads/prop-1796932850295-g8-afd9913b.jpg",
+      "assets/img/uploads/prop-1796932850295-g9-ee7d0d2f.jpg",
+      "assets/img/uploads/prop-1796932850295-g10-850a0898.jpg",
+      "assets/img/uploads/prop-1796932850295-g11-5ce91475.jpg",
+      "assets/img/uploads/prop-1796932850295-g12-ed884840.jpg"
+    ],
+    "originalUrl": ""
+  },
+  {
     "id": 1796414863026,
     "code": "PROP-1796414863026",
     "title": "Monoambiente y medio | Morón centro | a pocas cuadras de la estacíon",
