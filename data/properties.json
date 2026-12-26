@@ -1,5 +1,34 @@
 [
   {
+    "id": 1798296136730,
+    "code": "PROP-1798296136730",
+    "title": "Departamento 3 amb. entrada individual en PB | Haedo/Morón | Con terraza y Balcon",
+    "location": "Haedo, Morón, Bs.As. G.B.A. Oeste",
+    "address": "Balbin 599 HAEDO - Haedo",
+    "operation": "Alquiler",
+    "propertyType": "Departamento",
+    "status": "Disponible",
+    "priceUsd": 0,
+    "priceDisplay": "ARS 750.000",
+    "featured": false,
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "environments": 3,
+    "surfaceTotal": 0,
+    "surfaceCovered": 0,
+    "description": "",
+    "features": [
+      "3 Ambientes",
+      "2 Dormitorios",
+      "2 Baños"
+    ],
+    "image": "assets/img/uploads/prop-1798296136730-main-214b039a.jpg",
+    "gallery": [
+      "assets/img/uploads/prop-1798296136730-g0-daf1adfd.jpg"
+    ],
+    "originalUrl": ""
+  },
+  {
     "id": 1796932850295,
     "code": "PROP-1796932850295",
     "title": "Gran Local/ Villa Tesei / frente al Carrefour",
